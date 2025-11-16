@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Čas – Velký Aktivní Název</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: #f4f4f9;
+      color: #333;
+      height: 100%;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    h1 {
+      color: #2c3e50;
+      margin: 15px 0;
+      font-size: 2.2em;
+      font-weight: 300;
+      text-align: center;
+    }
+    #hlavni {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      transition: overflow 0.3s;
+    }
+    .casovac {
+      background: white;
+      padding: 20px;
+      margin: 12px auto;
+      border-radius: 16px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+      max-width: 500px;
+      width: 100%;
+      transition: all 0.4s ease;
+      text-align: center;
+    }
+    .nazev {
+      font-weight: bold;
+      color: #2980b9;
+      font-size: 22px;
+      margin-bottom: 16px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: #eef5fb;
+      display: inline-block;
+      min-height: 1.4em;
+      cursor: text;
+      width: fit-content;
+      margin-left: auto;
+      margin-right: auto;
+      white-space: pre;
+      transition: font-size 0.4s ease, color 0.3s ease;
+    }
+    .nazev:focus {
+      outline: 2px solid #3498db;
+      background: white;
+    }
+    .nazev:empty::before {
+      content: "Klikni pro název...";
+      color: #bbb;
+      font-style: italic;
+    }
+    .vstupy {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    input[type="number"], input[type="datetime-local"] {
+      width: 70px;
+      padding: 10px;
+      font-size: 18px;
+      text-align: center;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+    }
+    input[type="datetime-local"] {
+      width: auto;
+      min-width: 200px;
+    }
+    .displej {
+      font-size: 48px;
+      font-weight: bold;
+      margin: 12px 0;
+      color: #e74c3c;
+      cursor: pointer;
+      user-select: none;
+      transition: font-size 0.4s ease, color 0.3s ease;
+    }
+    .displej:hover { color: #c0392b; }
+    .stav {
+      font-size: 16px;
+      color: #7f8c8d;
+      margin-top: 6px;
+    }
+
+    /* AKTIVNÍ ČASOVAČ – VĚTŠÍ NÁZEV + ČAS */
+    .aktivni {
+      border: 4px solid #27ae60;
+      transform: scale(1.05);
+      box-shadow: 0 10px 30px rgba(39,174,96,0.25);
+    }
+    .aktivni .nazev {
+      font-size: 36px !important;
+      color: #27ae60;
+      background: #d5f5e3;
+    }
+    .aktivni .displej {
+      font-size: 80px !important;
+      color: #27ae60;
+    }
+
+    /* NÁSLEDUJÍCÍ – MALÝ */
+    .nasledujici {
+      transform: scale(0.6);
+      opacity: 0.9;
+      margin-top: -30px;
+    }
+    .nasledujici .nazev {
+      font-size: 18px !important;
+    }
+    .nasledujici .displej {
+      font-size: 28px !important;
+    }
+
+    .skryty { display: none !important; }
+
+    .plan {
+      margin: 10px auto;
+      max-width: 500px;
+      text-align: center;
+      font-size: 16px;
+      color: #2c3e50;
+      transition: opacity 0.3s ease;
+    }
+    .plan input {
+      margin: 8px 0;
+    }
+    .odpocet {
+      font-weight: bold;
+      color: #27ae60;
+      font-size: 18px;
+    }
+
+    .tlacitka {
+      padding: 12px;
+      background: #fff;
+      border-top: 1px solid #eee;
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      position: sticky;
+      bottom: 0;
+      z-index: 10;
+    }
+    button {
+      padding: 14px 28px;
+      font-size: 18px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: 0.3s;
+      min-width: 110px;
+    }
+    #spustit { background: #27ae60; color: white; }
+    #zastavit { background: #c0392b; color: white; }
+    #reset { background: #7f8c8d; color: white; }
+    #fullscreen { background: #3498db; color: white; }
+    #zrusitPlan { background: #e67e22; color: white; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* FULLSCREEN – JEŠTĚ VĚTŠÍ */
+    .fullscreen #hlavni { padding: 30px; overflow: hidden; }
+    .fullscreen .displej { font-size: 80px; }
+    .fullscreen .aktivni .displej { font-size: 120px !important; }
+    .fullscreen .aktivni .nazev { font-size: 48px !important; }
+    .fullscreen .nasledujici .displej { font-size: 36px; }
+    .fullscreen .nasledujici .nazev { font-size: 20px; }
+
+    /* SKRÝT PLÁN PO SPUŠTĚNÍ */
+    .bezi .plan { display: none !important; }
+    .bezi #hlavni { overflow: hidden !important; }
+  </style>
+</head>
+<body>
+  <h1>Čas</h1>
+  <div id="hlavni">
+    <div id="casovace"></div>
+  </div>
+
+  <div class="plan">
+    <div>Automatické spuštění:</div>
+    <input type="datetime-local" id="planCas" />
+    <div id="odpocetDoStartu"></div>
+    <button id="zrusitPlan" style="display:none;">Zrušit plán</button>
+  </div>
+
+  <div class="tlacitka">
+    <button id="spustit">Spustit</button>
+    <button id="zastavit" disabled>Zastavit</button>
+    <button id="reset">Reset</button>
+    <button id="fullscreen">Celá obrazovka</button>
+  </div>
+
+  <script>
+    const POCET = 5;
+    let casovace = [];
+    let interval = null;
+    let aktualni = 0;
+    let bezi = false;
+    let planovanyStart = null;
+    let odpoctovyInterval = null;
+
+    const container = document.getElementById("casovace");
+    const fsBtn = document.getElementById("fullscreen");
+    const planInput = document.getElementById("planCas");
+    const odpocetEl = document.getElementById("odpocetDoStartu");
+    const zrusitBtn = document.getElementById("zrusitPlan");
+
+    // --- Vytvoření časovačů ---
+    for (let i = 0; i < POCET; i++) {
+      const div = document.createElement("div");
+      div.className = "casovac";
+      div.innerHTML = `
+        <div class="nazev" contenteditable="true">Čas ${i + 1}</div>
+        <div class="vstupy">
+          <input type="number" class="min" min="0" value="0">
+          <span>:</span>
+          <input type="number" class="sec" min="0" max="59" value="0">
+        </div>
+        <div class="displej">00:00</div>
+        <div class="stav">Nastav čas</div>
+      `;
+      container.appendChild(div);
+
+      const c = {
+        element: div,
+        nazevEl: div.querySelector(".nazev"),
+        minIn: div.querySelector(".min"),
+        secIn: div.querySelector(".sec"),
+        displej: div.querySelector(".displej"),
+        stav: div.querySelector(".stav"),
+        zbývá: 0,
+        puvodniNazev: `Čas ${i + 1}`
+      };
+
+      // Editace názvu
+      c.nazevEl.addEventListener('focus', () => {
+        if (bezi) { c.nazevEl.blur(); return; }
+        c.puvodniNazev = c.nazevEl.textContent;
+      });
+      c.nazevEl.addEventListener('blur', () => {
+        const novy = c.nazevEl.textContent;
+        if (!novy || novy.trim() === '') {
+          c.nazevEl.textContent = c.puvodniNazev;
+        } else {
+          c.nazevEl.textContent = novy;
+        }
+        ulozDoLocalStorage();
+      });
+      c.nazevEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); c.nazevEl.blur(); }
+        else if (e.key === 'Escape') { c.nazevEl.textContent = c.puvodniNazev; c.nazevEl.blur(); }
+      });
+
+      c.displej.onclick = () => {
+        if (bezi) return;
+        const novy = prompt(`Čas pro "${c.nazevEl.textContent}" (mm:ss)`,
+          `${String(Math.floor(c.zbývá/60)).padStart(2,'0')}:${String(c.zbývá%60).padStart(2,'0')}`);
+        if (novy && /^\d+:\d+$/.test(novy)) {
+          const [m, s] = novy.split(':').map(Number);
+          c.minIn.value = m; c.secIn.value = s;
+          nacistCas(); ulozDoLocalStorage();
+        }
+      };
+
+      casovace.push(c);
+    }
+
+    // --- Funkce ---
+    function nacistCas() {
+      casovace.forEach(c => {
+        const m = parseInt(c.minIn.value) || 0;
+        const s = parseInt(c.secIn.value) || 0;
+        c.zbývá = m * 60 + s;
+        const mm = String(m).padStart(2, '0');
+        const ss = String(s).padStart(2, '0');
+        c.displej.textContent = `${mm}:${ss}`;
+        c.stav.textContent = c.zbývá > 0 ? "Připraven" : "Nastav čas";
+      });
+    }
+
+    function ulozDoLocalStorage() {
+      const data = {
+        casovace: casovace.map(c => ({
+          nazev: c.nazevEl.textContent,
+          min: parseInt(c.minIn.value),
+          sec: parseInt(c.secIn.value)
+        })),
+        planovanyStart: planInput.value
+      };
+      localStorage.setItem('cas5_velky', JSON.stringify(data));
+    }
+
+    function nactiZLocalStorage() {
+      const data = localStorage.getItem('cas5_velky');
+      if (data) {
+        const d = JSON.parse(data);
+        casovace.forEach((c, i) => {
+          if (i < d.casovace.length) {
+            c.nazevEl.textContent = d.casovace[i].nazev || `Čas ${i+1}`;
+            c.minIn.value = d.casovace[i].min || 0;
+            c.secIn.value = d.casovace[i].sec || 0;
+          }
+        });
+        if (d.planovanyStart && !bezi) {
+          planInput.value = d.planovanyStart;
+          nastavPlan(d.planovanyStart);
+        }
+      }
+    }
+
+    function aktualizujZobrazeni() {
+      document.body.classList.toggle('bezi', bezi);
+      casovace.forEach((c, i) => {
+        const el = c.element;
+        el.classList.remove('aktivni', 'nasledujici', 'skryty');
+        if (!bezi) {
+          el.classList.remove('skryty');
+        } else if (i === aktualni) {
+          el.classList.add('aktivni');
+        } else if (i === aktualni + 1) {
+          el.classList.add('nasledujici');
+        } else {
+          el.classList.add('skryty');
+        }
+      });
+    }
+
+    function spustitAktualni() {
+      if (aktualni >= POCET) { dokonceno(); return; }
+      const c = casovace[aktualni];
+      if (c.zbývá <= 0) { aktualni++; spustitAktualni(); return; }
+
+      aktualizujZobrazeni();
+      c.stav.textContent = "Běží...";
+
+      interval = setInterval(() => {
+        c.zbývá--;
+        const min = String(Math.floor(c.zbývá / 60)).padStart(2, '0');
+        const sec = String(c.zbývá % 60).padStart(2, '0');
+        c.displej.textContent = `${min}:${sec}`;
+        if (c.zbývá <= 0) {
+          clearInterval(interval);
+          c.stav.textContent = "Hotovo!";
+          prehratZvon();
+          aktualni++;
+          setTimeout(spustitAktualni, 800);
+        }
+      }, 1000);
+    }
+
+    function dokonceno() {
+      bezi = false;
+      aktualni = 0;
+      document.getElementById("spustit").disabled = false;
+      document.getElementById("zastavit").disabled = true;
+      aktualizujZobrazeni();
+      nacistCas();
+      zrusPlan();
+    }
+
+    // --- Automatické spuštění ---
+    function nastavPlan(casStr) {
+      if (!casStr || bezi) return;
+      planovanyStart = new Date(casStr).getTime();
+      if (isNaN(planovanyStart)) return;
+
+      zrusitBtn.style.display = 'inline-block';
+      odpocetEl.textContent = "Čekám na start...";
+
+      clearInterval(odpoctovyInterval);
+      odpoctovyInterval = setInterval(() => {
+        const ted = Date.now();
+        const diff = planovanyStart - ted;
+
+        if (diff <= 0) {
+          clearInterval(odpoctovyInterval);
+          if (!bezi && casovace.some(c => c.zbývá > 0)) {
+            document.getElementById("spustit").click();
+          }
+          zrusPlan();
+          return;
+        }
+
+        const dny = Math.floor(diff / 86400000);
+        const hod = Math.floor((diff % 86400000) / 3600000);
+        const min = Math.floor((diff % 3600000) / 60000);
+        const sec = Math.floor((diff % 60000) / 1000);
+
+        let txt = "";
+        if (dny > 0) txt += `${dny} d `;
+        if (hod > 0 || dny > 0) txt += `${hod} h `;
+        txt += `${min} min ${sec} s`;
+        odpocetEl.innerHTML = `<span class="odpocet">Za ${txt}</span>`;
+      }, 1000);
+    }
+
+    function zrusPlan() {
+      planovanyStart = null;
+      planInput.value = "";
+      odpocetEl.textContent = "";
+      zrusitBtn.style.display = 'none';
+      clearInterval(odpoctovyInterval);
+      ulozDoLocalStorage();
+    }
+
+    planInput.addEventListener('change', () => {
+      if (planInput.value && !bezi) {
+        nastavPlan(planInput.value);
+      } else {
+        zrusPlan();
+      }
+      ulozDoLocalStorage();
+    });
+
+    zrusitBtn.onclick = () => {
+      zrusPlan();
+    };
+
+    // --- Tlačítka ---
+    document.getElementById("spustit").onclick = () => {
+      if (bezi) return;
+      nacistCas();
+      if (casovace.every(c => c.zbývá === 0)) {
+        alert("Nastav alespoň jeden čas!");
+        return;
+      }
+      bezi = true;
+      aktualni = casovace.findIndex(c => c.zbývá > 0);
+      document.getElementById("spustit").disabled = true;
+      document.getElementById("zastavit").disabled = false;
+      zrusPlan();
+      spustitAktualni();
+    };
+
+    document.getElementById("zastavit").onclick = () => {
+      clearInterval(interval);
+      bezi = false;
+      document.getElementById("spustit").disabled = false;
+      document.getElementById("zastavit").disabled = true;
+      aktualizujZobrazeni();
+    };
+
+    document.getElementById("reset").onclick = () => {
+      clearInterval(interval);
+      bezi = false; aktualni = 0;
+      nactiZLocalStorage(); nacistCas();
+      aktualizujZobrazeni();
+      document.getElementById("spustit").disabled = false;
+      document.getElementById("zastavit").disabled = true;
+      zrusPlan();
+    };
+
+    // --- Fullscreen ---
+    fsBtn.onclick = () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+      } else {
+        document.exitFullscreen();
+      }
+    };
+    document.addEventListener('fullscreenchange', () => {
+      const jeFullscreen = !!document.fullscreenElement;
+      document.body.classList.toggle('fullscreen', jeFullscreen);
+      fsBtn.textContent = jeFullscreen ? 'Zrušit celou obrazovku' : 'Celá obrazovka';
+    });
+
+    // --- Zvuk ---
+    function prehratZvon() {
+      const ctx = new AudioContext();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.value = 880;
+      g.gain.setValueAtTime(0.5, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.8);
+      o.start();
+      o.stop(ctx.currentTime + 0.8);
+    }
+
+    // --- Inicializace ---
+    nactiZLocalStorage();
+    nacistCas();
+    aktualizujZobrazeni();
+
+    document.querySelectorAll('input[type="number"]').forEach(inp => {
+      inp.addEventListener('change', () => {
+        if (!bezi) { nacistCas(); ulozDoLocalStorage(); }
+      });
+    });
+
+    // Klávesy
+    document.addEventListener('keydown', e => {
+      if (e.code === 'Space') { e.preventDefault(); 
+        document.getElementById(bezi ? 'zastavit' : 'spustit').click();
+      }
+      if (e.key === 'F11') e.preventDefault();
+      if (e.key === 'f' || e.key === 'F') fsBtn.click();
+      if (e.key === 'r' || e.key === 'R') document.getElementById('reset').click();
+    });
+  </script>
+</body>
+</html>
